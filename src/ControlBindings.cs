@@ -111,9 +111,11 @@ namespace BewareQoL
         private static float _listenStartTime;
         private static float _listenSettleUntil;  // Ignore inputs until this time
         private static float _lastCaptureTime = -10f;  // When a binding was last captured
+        private static float _lastCancelTime = -10f;   // When listening was last canceled
         private const float ListenTimeout = 5f;
         private const float SettleDelay = 0.4f;   // Let the activating press release
         private const float PostCaptureCooldown = 0.5f; // Suppress menu input after capture
+        private const float PostCancelCooldown = 0.3f;  // Suppress menu input after cancel
 
         /// <summary>
         /// Returns true if a binding was captured recently and menu input
@@ -123,6 +125,15 @@ namespace BewareQoL
         public static bool IsPostCaptureCooldown
         {
             get { return Time.unscaledTime - _lastCaptureTime < PostCaptureCooldown; }
+        }
+
+        /// <summary>
+        /// Returns true if listening was canceled recently (e.g., via Escape).
+        /// Prevents the same key press from also closing the pause menu.
+        /// </summary>
+        public static bool IsPostCancelCooldown
+        {
+            get { return Time.unscaledTime - _lastCancelTime < PostCancelCooldown; }
         }
 
         // Edge detection state for listening
@@ -453,6 +464,8 @@ namespace BewareQoL
 
         public static void CancelListening()
         {
+            if (_listening)
+                _lastCancelTime = Time.unscaledTime;
             _listening = false;
             _listeningActionId = null;
         }
@@ -482,11 +495,30 @@ namespace BewareQoL
                 return false;
             }
 
-            // Escape cancels
+            // Escape always cancels (keyboard users)
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 CancelListening();
                 return false;
+            }
+
+            // Controller cancel button during listening.
+            // Default: B cancels. But when remapping MenuCancel itself, B must
+            // be capturable — so A becomes the cancel button instead.
+            // This avoids the chicken-and-egg problem of not being able to
+            // rebind the cancel button.
+            if (_menuSessionDevice == DeviceType.Controller && XInputGamepad.HasAnyDevice())
+            {
+                bool remappingCancel = _listeningActionId == "MenuCancel";
+                ushort cancelMask = remappingCancel ? (ushort)0x1000 : (ushort)0x2000; // A : B
+                bool cancelCurrent = XInputGamepad.TryReadButton(cancelMask, out bool cPressed) && cPressed;
+                bool cancelPrev = _prevXInputState.TryGetValue(cancelMask, out bool cp) && cp;
+                _prevXInputState[cancelMask] = cancelCurrent;
+                if (cancelCurrent && !cancelPrev)
+                {
+                    CancelListening();
+                    return false;
+                }
             }
 
             // Only capture inputs matching the menu session device.
@@ -520,10 +552,21 @@ namespace BewareQoL
             if (_menuSessionDevice == DeviceType.Controller)
             {
                 // XInput buttons (edge-detected)
+                // B (0x2000) is excluded from capture normally (it cancels),
+                // but included when remapping MenuCancel itself.
                 if (XInputGamepad.HasAnyDevice())
                 {
-                    ushort[] masks = { 0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020,
-                        0x0040, 0x0080, 0x0100, 0x0200, 0x1000, 0x2000, 0x4000, 0x8000 };
+                    var maskList = new System.Collections.Generic.List<ushort>
+                    {
+                        0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020,
+                        0x0040, 0x0080, 0x0100, 0x0200, 0x1000, 0x4000, 0x8000
+                    };
+                    // When remapping MenuCancel, B is capturable (A cancels instead)
+                    if (_listeningActionId == "MenuCancel")
+                        maskList.Add(0x2000);
+                    // When remapping MenuConfirm, A is capturable (B cancels)
+                    // A is already in the list above.
+                    ushort[] masks = maskList.ToArray();
                     foreach (ushort mask in masks)
                     {
                         bool current = XInputGamepad.TryReadButton(mask, out bool pressed) && pressed;

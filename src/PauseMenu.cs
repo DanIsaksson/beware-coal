@@ -341,8 +341,11 @@ namespace BewareQoL
                         else
                         {
                             ControlBindings.StartListening(actionId);
+                            string cancelHint = actionId == "MenuCancel"
+                                ? "A to cancel"
+                                : "B/Esc to cancel";
                             SetStatus("Press a " + ControlBindings.MenuSessionDeviceDisplay +
-                                " input for " + binding.Label + "... (Esc to cancel)");
+                                " input for " + binding.Label + "... (" + cancelHint + ")");
                         }
                     },
                     ValueDisplay = v =>
@@ -638,10 +641,11 @@ namespace BewareQoL
                 return;
             }
 
-            // Post-capture cooldown: after a binding is assigned, suppress
-            // menu input briefly so the captured button doesn't also trigger
-            // menu actions (e.g., closing the menu with the Start button).
-            if (ControlBindings.IsPostCaptureCooldown)
+            // Post-capture/cooldown: after a binding is assigned or listening
+            // is canceled, suppress menu input briefly so the same key press
+            // doesn't also trigger menu actions (e.g., Escape closing the menu
+            // right after canceling a rebind).
+            if (ControlBindings.IsPostCaptureCooldown || ControlBindings.IsPostCancelCooldown)
             {
                 return;
             }
