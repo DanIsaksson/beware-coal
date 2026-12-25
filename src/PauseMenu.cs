@@ -1290,7 +1290,7 @@ namespace BewareQoL
             Plugin.DrawBorder(applyRect, applyBorder, hasPending ? 2 : 1);
 
             string applyText = hasPending
-                ? "APPLY (" + _pendingValues.Count + " pending)"
+                ? "APPLY (" + _pendingValues.Count + ")"
                 : "APPLY";
             GUIStyle applyStyle = hasPending ? _valueSelectedStyle : _hintStyle;
             GUI.Label(applyRect, applyText, applyStyle);
