@@ -28,7 +28,40 @@ namespace BewareQoL
             RefreshCarReferences();
 
             const float w = 320f;
-            float h = 340f;
+            const float lh = 20f;
+            const float padTop = 8f;
+            const float padBottom = 8f;
+            const float gap = 4f;
+
+            // --- Measure pass: calculate total content height ---
+            Rigidbody carRb = CarReset.CarRigidbody;
+            float contentH = padTop;
+            contentH += lh; // === DEBUG ===
+            contentH += lh; // FPS
+            contentH += lh; // Scene
+            contentH += gap;
+            contentH += lh; // --- Vehicle ---
+            contentH += _carData != null ? 8 * lh : lh; // 8 vehicle rows or "not found"
+            if (carRb != null)
+            {
+                contentH += gap;
+                contentH += lh; // --- Position ---
+                contentH += 5 * lh; // X, Y, Z, Heading, Velocity
+            }
+            contentH += gap;
+            contentH += lh; // --- Road Network ---
+            contentH += lh; // Road points
+            contentH += gap;
+            contentH += lh; // --- Input ---
+            contentH += 4 * lh; // Horizontal, Vertical, Mouse X, Mouse Y
+            if (CarReset.HasRecentStatus)
+            {
+                contentH += gap;
+                contentH += lh; // Reset status
+            }
+            contentH += padBottom;
+
+            float h = contentH;
             Rect box = new Rect(10f, 10f, w, h);
 
             // Background
@@ -37,8 +70,8 @@ namespace BewareQoL
             GUI.color = Color.white;
             Plugin.DrawBorder(box, new Color(0.3f, 1f, 0.3f, 0.8f), 1);
 
-            float y = box.y + 8f;
-            float lh = 20f;
+            // --- Draw pass ---
+            float y = box.y + padTop;
 
             DrawSection(box, ref y, lh, "=== DEBUG ===", new Color(0.3f, 1f, 0.3f));
 
@@ -46,7 +79,7 @@ namespace BewareQoL
             DrawRow(box, ref y, lh, "FPS", _fps.ToString("0"));
             DrawRow(box, ref y, lh, "Scene", UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
 
-            y += 4f;
+            y += gap;
             DrawSection(box, ref y, lh, "--- Vehicle ---", new Color(1f, 0.85f, 0.4f));
 
             if (_carData != null)
@@ -74,11 +107,10 @@ namespace BewareQoL
             }
 
             // Position
-            Rigidbody carRb = CarReset.CarRigidbody;
             if (carRb != null)
             {
                 Vector3 pos = carRb.position;
-                y += 4f;
+                y += gap;
                 DrawSection(box, ref y, lh, "--- Position ---", new Color(1f, 0.85f, 0.4f));
                 DrawRow(box, ref y, lh, "X", pos.x.ToString("0.0"));
                 DrawRow(box, ref y, lh, "Y", pos.y.ToString("0.0"));
@@ -88,12 +120,12 @@ namespace BewareQoL
             }
 
             // Road network info
-            y += 4f;
+            y += gap;
             DrawSection(box, ref y, lh, "--- Road Network ---", new Color(1f, 0.85f, 0.4f));
             DrawRow(box, ref y, lh, "Road points", RoadNetwork.PointCount.ToString());
 
             // Input axes
-            y += 4f;
+            y += gap;
             DrawSection(box, ref y, lh, "--- Input ---", new Color(1f, 0.85f, 0.4f));
             try
             {
@@ -107,7 +139,7 @@ namespace BewareQoL
             // Car reset status
             if (CarReset.HasRecentStatus)
             {
-                y += 4f;
+                y += gap;
                 DrawRow(box, ref y, lh, "Reset", CarReset.LastStatus, new Color(0.3f, 1f, 1f));
             }
         }

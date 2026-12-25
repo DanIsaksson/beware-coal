@@ -13,7 +13,7 @@ namespace BewareQoL
     public sealed class Plugin : BaseUnityPlugin
     {
         public const string Guid = "local.beware.qol";
-        public const string Version = "2.8.9";
+        public const string Version = "2.9.0";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
