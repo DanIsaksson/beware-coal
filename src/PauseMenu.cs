@@ -1292,7 +1292,14 @@ namespace BewareQoL
             string applyText = hasPending
                 ? "APPLY (" + _pendingValues.Count + ")"
                 : "APPLY";
-            GUIStyle applyStyle = hasPending ? _valueSelectedStyle : _hintStyle;
+            // Dedicated center-aligned style — _valueSelectedStyle is MiddleRight
+            // (for value labels) which would push the Apply text off-center.
+            GUIStyle applyStyle = new GUIStyle(_hintStyle);
+            applyStyle.alignment = TextAnchor.MiddleCenter;
+            applyStyle.fontStyle = FontStyle.Bold;
+            applyStyle.normal.textColor = hasPending
+                ? new Color(1f, 0.85f, 0.4f)
+                : new Color(0.55f, 0.5f, 0.45f);
             GUI.Label(applyRect, applyText, applyStyle);
 
             // Status message
