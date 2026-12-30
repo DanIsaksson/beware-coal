@@ -744,7 +744,7 @@ namespace BewareQoL
             if (Mathf.Abs(stickY) < deadzone) return;
 
             // Content/view metrics (mirrors Draw layout)
-            const float viewHeight = 480f; // box.height - 100f
+            const float viewHeight = 397f; // box.height - 183f (matches listRect)
             float contentHeight = 20f;
             foreach (var item in _items)
             {
@@ -983,7 +983,8 @@ namespace BewareQoL
             }
 
             // Menu items in a scroll view — shrunk to make room for Apply button
-            Rect listRect = new Rect(box.x + 10f, box.y + 48f, box.width - 20f, box.height - 148f);
+            // List ends 5px above the Apply button (which sits at box.height - 130f)
+            Rect listRect = new Rect(box.x + 10f, box.y + 48f, box.width - 20f, box.height - 183f);
 
             // Calculate content height (only visible items)
             float contentHeight = 0f;
