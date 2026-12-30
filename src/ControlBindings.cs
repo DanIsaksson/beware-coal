@@ -411,14 +411,21 @@ namespace BewareQoL
             if (binding.KeyboardKey != KeyCode.None && Input.GetKey(binding.KeyboardKey))
                 return true;
 
-            // XInput
-            if (binding.XInputMask != 0 && XInputGamepad.HasAnyDevice())
+            // XInput takes priority. When an XInput device is present, do NOT
+            // fall through to DirectInput — Unity maps XInput buttons to
+            // JoystickButtonN keycodes (L3→button 8, R3→button 9), which would
+            // false-trigger DirectInput bindings 8/9 (DebugMenu/PauseMenu).
+            if (XInputGamepad.HasAnyDevice())
             {
-                if (XInputGamepad.TryReadButton(binding.XInputMask, out bool pressed) && pressed)
-                    return true;
+                if (binding.XInputMask != 0)
+                {
+                    if (XInputGamepad.TryReadButton(binding.XInputMask, out bool pressed) && pressed)
+                        return true;
+                }
+                return false;
             }
 
-            // DirectInput button
+            // DirectInput button (only when no XInput device is present)
             if (binding.DirectInputButton >= 0)
             {
                 try
